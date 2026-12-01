@@ -1,0 +1,8 @@
+# game install (symlink) and anything copied from it
+/Need for Speed Hot Pursuit
+/re/
+# Ghidra project
+/ghidra/
+# build output
+/mod/build/
+__pycache__/
