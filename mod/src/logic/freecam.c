@@ -1,9 +1,11 @@
 // On-foot / free-fly player. Overrides the main camera by hooking View::SetWorldMatrix.
-//   F6 = toggle fly (noclip)   F7 = toggle walk   (pressing the active mode's key returns to the car)
+//   Fly / walk hotkeys come from settings (defaults F6 / F7); pressing the active mode's key returns to the car
 //   Mouse look, WASD move, Shift run/fast, Space jump (walk) / up (fly), Ctrl down (fly)
 #include "common.h"
 #include "collision.h"
+#include "settings.h"
 #include <math.h>
+#include <stdio.h>
 
 // 0x4034a0: void __thiscall View::SetWorldMatrix(const Matrix44 *m): world -> this+0x100, inverse (view) -> this+0x0,
 // then calls 0x83f220. The main camera's view object is camera_mgr()+0x10. Found with a write watchpoint.
@@ -13,12 +15,7 @@
 // walker tuning
 #define W_RADIUS   0.35f
 #define W_HEIGHT   1.80f
-#define W_EYE      1.65f
 #define W_STEP     0.45f
-#define W_WALK     4.5f
-#define W_RUN      9.0f
-#define W_GRAVITY  20.0f
-#define W_JUMP     6.0f
 #define W_MIN_NY   0.55f     // floor if normal.y >= this (~57 degrees)
 
 typedef struct { float m[16]; } __attribute__((aligned(16))) Mat44;
@@ -154,8 +151,8 @@ static void walk_step(float dt, float wx, float wz, int jump) {
     }
 
     // vertical
-    if (jump && P->on_ground) { P->vy = W_JUMP; P->on_ground = 0; }
-    P->vy -= W_GRAVITY * dt;
+    if (jump && P->on_ground) { P->vy = S.jump; P->on_ground = 0; }
+    P->vy -= S.gravity * dt;
     if (P->vy < -60) P->vy = -60;
     float ynew = p[1] + P->vy * dt;
     float drop = (p[1] - ynew) + (P->on_ground ? 0.35f : 0.0f);   // stick to slopes/steps when walking down
@@ -185,6 +182,8 @@ static void cam_from_game(void) {
     P->cam_pitch = asinf(fmaxf(-1.f, fminf(1.f, m[9])));
 }
 
+int ui_is_open(void);
+
 static void enter_mode(int mode) {
     int prev = P->mode;
     if (mode == prev) mode = MODE_CAR;
@@ -192,14 +191,14 @@ static void enter_mode(int mode) {
     if (mode == MODE_WALK) {
         coll_refresh(1);
         if (prev == MODE_FLY) {
-            P->feet[0] = P->cam_pos[0]; P->feet[1] = P->cam_pos[1] - W_EYE; P->feet[2] = P->cam_pos[2];
+            P->feet[0] = P->cam_pos[0]; P->feet[1] = P->cam_pos[1] - S.eye_height; P->feet[2] = P->cam_pos[2];
         } else {
             BYTE *b = player_body();
             float *m = b ? (float *)(b + BODY_MATRIX) : NULL;
             if (m) {   // step out beside the car (along its local X axis)
                 P->feet[0] = m[12] + m[0] * 2.2f; P->feet[1] = m[13] + 1.0f; P->feet[2] = m[14] + m[2] * 2.2f;
             } else {
-                P->feet[0] = P->cam_pos[0]; P->feet[1] = P->cam_pos[1] - W_EYE; P->feet[2] = P->cam_pos[2];
+                P->feet[0] = P->cam_pos[0]; P->feet[1] = P->cam_pos[1] - S.eye_height; P->feet[2] = P->cam_pos[2];
             }
         }
         int found;
@@ -209,10 +208,19 @@ static void enter_mode(int mode) {
         P->cam_pitch = 0;
     }
     if (mode == MODE_FLY && prev == MODE_WALK) {
-        P->cam_pos[0] = P->feet[0]; P->cam_pos[1] = P->feet[1] + W_EYE; P->cam_pos[2] = P->feet[2];
+        P->cam_pos[0] = P->feet[0]; P->cam_pos[1] = P->feet[1] + S.eye_height; P->cam_pos[2] = P->feet[2];
     }
     P->mode = mode;
     LOG("mode %d -> %d (collision lists loaded: %d)", prev, mode, coll_num_lists());
+}
+
+void player_set_mode(int mode) { if (mode != P->mode) enter_mode(mode); }
+
+void player_status(char *buf, int n) {
+    static const char *names[] = { "Driving", "Flying", "Walking" };
+    const float *p = P->mode == MODE_WALK ? P->feet : P->cam_pos;
+    if (P->mode == MODE_CAR) snprintf(buf, n, "Driving  |  collision areas loaded: %d", coll_num_lists());
+    else snprintf(buf, n, "%s at %.0f %.0f %.0f  |  collision areas: %d", names[P->mode], p[0], p[1], p[2], coll_num_lists());
 }
 
 // ---------------------------------------------------------------- frame
@@ -234,8 +242,9 @@ static void mouse_look(void) {
         ClientToScreen(w, &c);
         POINT p; GetCursorPos(&p);
         if (P->mouse_primed) {
-            P->cam_yaw -= (p.x - c.x) * 0.0025f;   // camera 'right' row is screen-left in this engine
-            P->cam_pitch -= (p.y - c.y) * 0.0025f;
+            float k = 0.0025f * S.mouse_sens;
+            P->cam_yaw -= (p.x - c.x) * k;   // camera 'right' row is screen-left in this engine
+            P->cam_pitch -= (p.y - c.y) * k * (S.invert_y ? -1.f : 1.f);
             if (P->cam_pitch > 1.55f) P->cam_pitch = 1.55f;
             if (P->cam_pitch < -1.55f) P->cam_pitch = -1.55f;
         }
@@ -252,12 +261,19 @@ void freecam_frame(void) {
     float dt = last ? (float)(t - last) : 0; last = t;
     if (dt > 0.1f) dt = 0.1f;
 
-    if (key_pressed(VK_F6)) enter_mode(MODE_FLY);
-    if (key_pressed(VK_F7)) enter_mode(MODE_WALK);
+    int menu = ui_is_open();
+    if (!menu && S.key_fly && key_pressed(S.key_fly)) enter_mode(MODE_FLY);
+    if (!menu && S.key_walk && key_pressed(S.key_walk)) enter_mode(MODE_WALK);
     if (P->mode == MODE_CAR) return;
 
     coll_refresh(0);
     car_hold();
+    if (menu) {   // freeze the player while the menu has the mouse; keep the camera where it is
+        if (P->mode == MODE_FLY) build_matrix(P->cam_pos);
+        else { float eye[3] = { P->feet[0], P->feet[1] + S.eye_height, P->feet[2] }; build_matrix(eye); }
+        P->mouse_primed = 0;
+        return;
+    }
     mouse_look();
 
     float fx = sinf(P->cam_yaw), fz = cosf(P->cam_yaw);
@@ -265,7 +281,7 @@ void freecam_frame(void) {
     float in_r = (key_down('A') ? 1.f : 0.f) - (key_down('D') ? 1.f : 0.f);   // A/D swapped by engine convention
 
     if (P->mode == MODE_FLY) {
-        float speed = key_down(VK_SHIFT) ? 40.f : 8.f;
+        float speed = key_down(VK_SHIFT) ? S.fly_fast : S.fly_speed;
         float cp = cosf(P->cam_pitch), sp = sinf(P->cam_pitch);
         float mv[3] = { fx * cp * in_f + fz * in_r, sp * in_f, fz * cp * in_f - fx * in_r };
         if (key_down(VK_SPACE)) mv[1] += 1;
@@ -273,7 +289,7 @@ void freecam_frame(void) {
         for (int i = 0; i < 3; i++) P->cam_pos[i] += mv[i] * speed * dt;
         build_matrix(P->cam_pos);
     } else {
-        float speed = key_down(VK_SHIFT) ? W_RUN : W_WALK;
+        float speed = key_down(VK_SHIFT) ? S.run_speed : S.walk_speed;
         float wx = fx * in_f + fz * in_r, wz = fz * in_f - fx * in_r;
         float l = sqrtf(wx * wx + wz * wz);
         if (l > 1) { wx /= l; wz /= l; }
@@ -285,7 +301,7 @@ void freecam_frame(void) {
             jump = 0;
             rem -= h;
         }
-        float eye[3] = { P->feet[0], P->feet[1] + W_EYE, P->feet[2] };
+        float eye[3] = { P->feet[0], P->feet[1] + S.eye_height, P->feet[2] };
         P->cam_pos[0] = eye[0]; P->cam_pos[1] = eye[1]; P->cam_pos[2] = eye[2];
         build_matrix(eye);
     }

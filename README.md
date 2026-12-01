@@ -8,6 +8,7 @@ Targets the Steam version 1.0.5.0 (`NFS11.exe`). The mod disables itself on any 
 
 | Key | Action |
 |---|---|
+| F5 | Settings menu (speeds, mouse, hotkeys; saved to `walkaround.ini`) |
 | F7 | Walk on/off (you step out next to the car) |
 | F6 | Noclip fly on/off |
 | Mouse, WASD | Look, move (Shift: run / fly fast) |
@@ -30,6 +31,7 @@ Steam launch options (Proton): `WINEDLLOVERRIDES="dinput8=n,b" %command%`
 
 - `mod/src/loader.c` is the persistent `dinput8.dll` proxy. It hooks D3D9 `Present`, owns all code hooks and hot-reloads `walkaround_logic.dll`.
 - `mod/src/logic/` holds the mod logic: camera override, walk physics, collision reader and diagnostics.
+- `mod/third_party/nuklear/` holds Nuklear and its D3D9 backend (public domain/MIT), with small local patches marked `walkaround patch`.
 - `mod/src/game.h` lists the known addresses and structures.
 - `tools/` holds RE helpers:
   - `memscan.py`: memory scanner using `/proc/<pid>/mem`;

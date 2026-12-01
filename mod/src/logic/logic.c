@@ -22,6 +22,9 @@ void watch_frame(void);
 void watch_shutdown(void);
 void cmd_frame(void);
 int freecam_startup(void);
+void ui_frame(void);
+void ui_shutdown(void);
+#include "settings.h"
 void freecam_frame(void);
 
 
@@ -36,6 +39,7 @@ __declspec(dllexport) int __cdecl wa_startup(const HostApi *host) {
     P->reloads++;
     // prime key states so a held key doesn't fire on reload
     for (int i = 0; i < 256; i++) g_prevKeys[i] = GetAsyncKeyState(i);
+    settings_load();
     if (freecam_startup() != 0) return 2;
     LOG("logic startup #%u (built " __DATE__ " " __TIME__ ")", P->reloads);
     return 0;
@@ -46,11 +50,13 @@ __declspec(dllexport) void __cdecl wa_frame(void) {
     probe_frame();
     watch_frame();
     cmd_frame();
+    ui_frame();      // before the player so a menu toggle takes effect this frame
     freecam_frame();
 }
 
 __declspec(dllexport) void __cdecl wa_shutdown(void) {
     watch_shutdown();
+    ui_shutdown();
     LOG("logic shutdown after %u frames", g_frames);
 }
 

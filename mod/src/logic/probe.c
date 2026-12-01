@@ -1,5 +1,6 @@
 // Diagnostics: F8 = one-off dump, F9 = toggle periodic logging of player car transforms.
 #include "common.h"
+#include "settings.h"
 
 void freecam_debug(void);
 void probe_dump(const char *tag) {
@@ -25,13 +26,7 @@ void probe_dump(const char *tag) {
 void watch_start(const char *name, void *addr, DWORD ms);
 
 void probe_frame(void) {
-    if (key_pressed(VK_F10)) { BYTE *c = camera_mgr(); if (c) watch_start("camera pos", c + CAM_WORLD_MATRIX + 0x30, 2000); }
-    if (key_pressed(VK_F11)) { BYTE *b = phys_body(player_vehicle_index()); if (b) watch_start("body pos", b + BODY_MATRIX + 0x30, 2000); }
-    if (key_pressed(VK_F8)) probe_dump("F8");
-    if (key_pressed(VK_F9)) {
-        P->probe_logging = !P->probe_logging;
-        LOG("probe logging %s", P->probe_logging ? "ON" : "OFF");
-    }
+    if (S.key_debug && key_pressed(S.key_debug)) probe_dump("key");
     static DWORD last;
     if (P->probe_logging && GetTickCount() - last >= 250) {
         last = GetTickCount();
