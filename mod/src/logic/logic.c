@@ -25,7 +25,7 @@ int freecam_startup(void);
 void ui_frame(void);
 void ui_shutdown(void);
 void drawtrace_frame(void);
-void shot_frame(void);
+void shot_frame(int late);
 int hud_startup(void);
 int boot_startup(void);
 void drawtrace_shutdown(void);
@@ -57,9 +57,10 @@ __declspec(dllexport) void __cdecl wa_frame(void) {
     probe_frame();
     watch_frame();
     cmd_frame();
-    shot_frame();        // capture the game frame before our UI is drawn
+    shot_frame(0);       // capture the game frame before our UI is drawn
     drawtrace_frame();   // before our own UI draws, so the trace ends with the game's last draw
     ui_frame();      // before the player so a menu toggle takes effect this frame
+    shot_frame(1);   // "shot ui:<name>": includes our UI
     freecam_frame();
 }
 

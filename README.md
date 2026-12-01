@@ -49,4 +49,4 @@ Steam launch options (Proton): `WINEDLLOVERRIDES="dinput8=n,b" %command%`
   - `colls.py`: lists loaded collision;
   - `decomp.sh`: headless Ghidra decompile. It expects a Ghidra project `ghidra/NFS11` with the exe imported from `re/`.
 
-While the game runs, lines written to `walkaround_cmd.txt` in the game folder run as debug commands: `dump`, `ground`, `shot <name>` (screenshot BMP), `drawtrace`, `hud on|off|stats`, `hsm trace on|off` (log frontend state machine transitions; `hsm_trace=1` under `[debug]` in `walkaround.ini` traces from game start), `watch cam|body|wheel|0xADDR [ms]`.
+While the game runs, lines written to `walkaround_cmd.txt` in the game folder run as debug commands: `dump`, `ground`, `shot <name>` (screenshot BMP; `shot ui:<name>[@y]` is a 1:1 crop that includes the mod's menu), `ui open|states` (toggle the menu, log leftover D3D state), `drawtrace`, `hud on|off|stats`, `hsm trace on|off` (log frontend state machine transitions; `hsm_trace=1` under `[debug]` in `walkaround.ini` traces from game start), `watch cam|body|wheel|0xADDR [ms]`.

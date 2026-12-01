@@ -111,6 +111,8 @@ nk_d3d9_create_state()
     NK_ASSERT(SUCCEEDED(hr));
 }
 
+unsigned nk_d3d9_last_vertices; /* walkaround patch: diagnostics */
+
 NK_API void
 nk_d3d9_render(enum nk_anti_aliasing AA)
 {
@@ -163,6 +165,15 @@ nk_d3d9_render(enum nk_anti_aliasing AA)
         /* iterate over and execute each draw command */
         offset = (const nk_draw_index *)nk_buffer_memory_const(&ebuf);
         vertex_count = (UINT)vbuf.needed / sizeof(struct nk_d3d9_vertex);
+        nk_d3d9_last_vertices = vertex_count; /* walkaround patch */
+        /* walkaround patch: nk_convert writes only x/y, so z was left as whatever the allocator returned.
+           The projection multiplies z by 0, but a NaN/Inf there turns x/y into NaN too, dropping parts of
+           glyphs and producing stray sliver triangles. */
+        {
+            struct nk_d3d9_vertex *v = (struct nk_d3d9_vertex *)nk_buffer_memory(&vbuf);
+            UINT i;
+            for (i = 0; i < vertex_count; i++) v[i].position[2] = 0.0f;
+        }
 
         nk_draw_foreach(cmd, &d3d9.ctx, &d3d9.cmds)
         {

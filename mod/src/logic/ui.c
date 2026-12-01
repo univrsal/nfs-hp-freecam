@@ -49,6 +49,9 @@ static void ui_create(IDirect3DDevice9 *dev, UINT w, UINT h) {
     nk_style_set_font(g_ctx, &font->handle);
     nk_style_load_all_cursors(g_ctx, atlas->cursors);
     nk_style_show_cursor(g_ctx);
+    // The default checkbox mark is darker than the box, so a ticked box looks empty. Use a light mark.
+    g_ctx->style.checkbox.cursor_normal = nk_style_item_color(nk_rgb(210, 210, 210));
+    g_ctx->style.checkbox.cursor_hover = nk_style_item_color(nk_rgb(255, 255, 255));
     g_mx = w * 0.5f; g_my = h * 0.5f;
     LOG("ui: created for %ux%u (scale %.2f)", w, h, g_scale);
 }
@@ -209,6 +212,51 @@ static void render(IDirect3DDevice9 *dev) {
     if (oldDs) IDirect3DSurface9_Release(oldDs);
     IDirect3DStateBlock9_Apply(sb);
     IDirect3DStateBlock9_Release(sb);
+}
+
+// Log device state the game leaves bound at Present that fixed-function drawing depends on.
+static void log_states(IDirect3DDevice9 *dev) {
+    static const struct { D3DRENDERSTATETYPE s; const char *n; } rs[] = {
+        { D3DRS_FILLMODE, "FILLMODE" }, { D3DRS_CLIPPING, "CLIPPING" }, { D3DRS_CLIPPLANEENABLE, "CLIPPLANEENABLE" },
+        { D3DRS_WRAP0, "WRAP0" }, { D3DRS_ALPHATESTENABLE, "ALPHATEST" }, { D3DRS_STENCILENABLE, "STENCIL" },
+        { D3DRS_COLORWRITEENABLE, "COLORWRITE" }, { D3DRS_SRGBWRITEENABLE, "SRGBWRITE" },
+        { D3DRS_MULTISAMPLEANTIALIAS, "MSAA" }, { D3DRS_MULTISAMPLEMASK, "MSAAMASK" },
+        { D3DRS_POINTSPRITEENABLE, "POINTSPRITE" }, { D3DRS_VERTEXBLEND, "VERTEXBLEND" },
+        { D3DRS_INDEXEDVERTEXBLENDENABLE, "IDXVBLEND" }, { D3DRS_SHADEMODE, "SHADEMODE" },
+        { D3DRS_SEPARATEALPHABLENDENABLE, "SEPALPHA" }, { D3DRS_ANTIALIASEDLINEENABLE, "AALINE" },
+        { D3DRS_TWOSIDEDSTENCILMODE, "TWOSIDEDSTENCIL" }, { D3DRS_SCISSORTESTENABLE, "SCISSOR" },
+    };
+    char line[1024];
+    int n = 0;
+    for (unsigned i = 0; i < sizeof rs / sizeof rs[0]; i++) {
+        DWORD v = 0;
+        IDirect3DDevice9_GetRenderState(dev, rs[i].s, &v);
+        n += snprintf(line + n, sizeof line - n, "%s=%lx ", rs[i].n, v);
+    }
+    extern unsigned nk_d3d9_last_vertices;
+    LOG("ui states: last UI frame had %u vertices", nk_d3d9_last_vertices);
+    LOG("ui states: %s", line);
+    UINT freq = 0, off = 0, stride = 0;
+    IDirect3DVertexBuffer9 *vb = NULL;
+    IDirect3DDevice9_GetStreamSourceFreq(dev, 0, &freq);
+    IDirect3DDevice9_GetStreamSource(dev, 0, &vb, &off, &stride);
+    if (vb) IDirect3DVertexBuffer9_Release(vb);
+    DWORD tci = 0, ttf = 0, mip = 0, lod = 0, maxmip = 0, aw = 0;
+    IDirect3DDevice9_GetTextureStageState(dev, 0, D3DTSS_TEXCOORDINDEX, &tci);
+    IDirect3DDevice9_GetTextureStageState(dev, 0, D3DTSS_TEXTURETRANSFORMFLAGS, &ttf);
+    IDirect3DDevice9_GetSamplerState(dev, 0, D3DSAMP_MIPFILTER, &mip);
+    IDirect3DDevice9_GetSamplerState(dev, 0, D3DSAMP_MIPMAPLODBIAS, &lod);
+    IDirect3DDevice9_GetSamplerState(dev, 0, D3DSAMP_MAXMIPLEVEL, &maxmip);
+    IDirect3DDevice9_GetSamplerState(dev, 0, D3DSAMP_ADDRESSW, &aw);
+    LOG("ui states: stream0 freq=%x vb=%p off=%u stride=%u | tss0 texcoordindex=%lx ttf=%lx | samp0 mip=%lx lodbias=%lx maxmip=%lx addrw=%lx",
+        freq, (void *)vb, off, stride, tci, ttf, mip, lod, maxmip, aw);
+}
+
+// "ui open" (toggle the menu) | "ui states" (log leftover device state)
+int ui_cmd(const char *a) {
+    if (!strcmp(a, "open")) { g_open = !g_open; g_capture = NULL; LOG("menu %s (cmd)", g_open ? "open" : "closed"); return 1; }
+    if (!strcmp(a, "states")) { if (H->device) log_states((IDirect3DDevice9 *)H->device); return 1; }
+    return 0;
 }
 
 // ---------------------------------------------------------------- public

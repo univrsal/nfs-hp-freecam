@@ -5,7 +5,7 @@ GAME    = ../Need for Speed Hot Pursuit
 
 LOADER_SRC = src/loader.c
 LOGIC_SRC  = $(wildcard src/logic/*.c)
-HEADERS    = src/game.h src/host_api.h $(wildcard src/logic/*.h)
+HEADERS    = src/game.h src/host_api.h $(wildcard src/logic/*.h) $(wildcard third_party/nuklear/*.h)
 
 all: build/dinput8.dll build/walkaround_logic.dll
 
