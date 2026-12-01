@@ -59,8 +59,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd dist/*/
-          zip "$GITHUB_WORKSPACE/nfshp-walkaround-$GITHUB_REF_NAME.zip" *.dll
-          cd "$GITHUB_WORKSPACE"
+          find dist -type f
+          # Layout of dist/ differs between download-artifact versions
+          # (dist/<name>/*.dll vs dist/*.dll), so don't assume a subdir.
+          zip -j "$GITHUB_WORKSPACE/nfshp-walkaround-$GITHUB_REF_NAME.zip" $(find dist -type f -name '*.dll')
           gh release create "$GITHUB_REF_NAME" "nfshp-walkaround-$GITHUB_REF_NAME.zip" \
             --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --prerelease
