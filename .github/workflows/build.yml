@@ -49,7 +49,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      # Extracts the (single) artifact's DLLs into dist/
+      # Extracts the artifact's DLLs somewhere under dist/ (a single artifact
+      # lands directly in dist/, multiple ones in per-artifact subfolders).
       - uses: actions/download-artifact@v8
         with:
           path: dist
@@ -59,8 +60,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd dist/*/
-          zip "$GITHUB_WORKSPACE/nfshp-walkaround-$GITHUB_REF_NAME.zip" *.dll
-          cd "$GITHUB_WORKSPACE"
+          set -euo pipefail
+          mapfile -t dlls < <(find dist -name '*.dll' -type f)
+          printf 'packaging: %s\n' "${dlls[@]}"
+          [ "${#dlls[@]}" -eq 2 ] || { echo "expected 2 DLLs, found ${#dlls[@]}"; exit 1; }
+          zip -j "nfshp-walkaround-$GITHUB_REF_NAME.zip" "${dlls[@]}"
           gh release create "$GITHUB_REF_NAME" "nfshp-walkaround-$GITHUB_REF_NAME.zip" \
             --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --prerelease
