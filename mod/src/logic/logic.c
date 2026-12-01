@@ -24,6 +24,10 @@ void cmd_frame(void);
 int freecam_startup(void);
 void ui_frame(void);
 void ui_shutdown(void);
+void drawtrace_frame(void);
+void shot_frame(void);
+int hud_startup(void);
+void drawtrace_shutdown(void);
 #include "settings.h"
 void freecam_frame(void);
 
@@ -41,6 +45,7 @@ __declspec(dllexport) int __cdecl wa_startup(const HostApi *host) {
     for (int i = 0; i < 256; i++) g_prevKeys[i] = GetAsyncKeyState(i);
     settings_load();
     if (freecam_startup() != 0) return 2;
+    if (hud_startup() != 0) return 3;
     LOG("logic startup #%u (built " __DATE__ " " __TIME__ ")", P->reloads);
     return 0;
 }
@@ -50,6 +55,8 @@ __declspec(dllexport) void __cdecl wa_frame(void) {
     probe_frame();
     watch_frame();
     cmd_frame();
+    shot_frame();        // capture the game frame before our UI is drawn
+    drawtrace_frame();   // before our own UI draws, so the trace ends with the game's last draw
     ui_frame();      // before the player so a menu toggle takes effect this frame
     freecam_frame();
 }
@@ -57,6 +64,7 @@ __declspec(dllexport) void __cdecl wa_frame(void) {
 __declspec(dllexport) void __cdecl wa_shutdown(void) {
     watch_shutdown();
     ui_shutdown();
+    drawtrace_shutdown();
     LOG("logic shutdown after %u frames", g_frames);
 }
 

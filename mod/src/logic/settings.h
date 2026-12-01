@@ -8,10 +8,13 @@ typedef struct Settings {
     // look
     float mouse_sens;        // multiplier, 1.0 = default
     int invert_y;
+    // display
+    int hide_hud;            // HUD_HIDE_*
     // hotkeys (virtual-key codes)
-    int key_menu, key_fly, key_walk, key_debug;
+    int key_menu, key_fly, key_walk, key_debug, key_hud;
 } Settings;
 
+enum { HUD_HIDE_NEVER = 0, HUD_HIDE_OUT_OF_CAR = 1, HUD_HIDE_ALWAYS = 2 };
 extern Settings S;
 
 void settings_defaults(Settings *s);

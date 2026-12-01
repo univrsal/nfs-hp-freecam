@@ -11,7 +11,7 @@ static volatile LONG g_siteTid[MAX_SITES];
 static DWORD g_siteStack[MAX_SITES][STACK_N];
 
 // heuristic: a return address points into .text right after a call instruction
-static int is_ret_addr(DWORD a) {
+int is_ret_addr(DWORD a) {
     if (a < 0x401005 || a >= 0x83a000) return 0;
     const BYTE *p = (const BYTE *)a;
     return p[-5] == 0xE8 || (p[-2] == 0xFF && (p[-1] & 0x38) == 0x10) || (p[-3] == 0xFF && (p[-2] & 0x38) == 0x10)

@@ -14,6 +14,7 @@ Targets the Steam version 1.0.5.0 (`NFS11.exe`). The mod disables itself on any 
 | Mouse, WASD | Look, move (Shift: run / fly fast) |
 | Space / Ctrl | Jump (walk), up / down (fly) |
 | F8 | Write debug info to `walkaround.log` |
+| F9 | Cycle HUD hiding: never / on foot or flying / always |
 
 ## Build and install
 
@@ -38,4 +39,4 @@ Steam launch options (Proton): `WINEDLLOVERRIDES="dinput8=n,b" %command%`
   - `colls.py`: lists loaded collision;
   - `decomp.sh`: headless Ghidra decompile. It expects a Ghidra project `ghidra/NFS11` with the exe imported from `re/`.
 
-While the game runs, lines written to `walkaround_cmd.txt` in the game folder run as debug commands: `dump`, `ground`, `watch cam|body|wheel|0xADDR [ms]`.
+While the game runs, lines written to `walkaround_cmd.txt` in the game folder run as debug commands: `dump`, `ground`, `shot <name>` (screenshot BMP), `drawtrace`, `hud on|off|stats`, `watch cam|body|wheel|0xADDR [ms]`.

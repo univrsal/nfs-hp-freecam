@@ -12,6 +12,7 @@ void settings_defaults(Settings *s) {
     s->jump = 6.0f;        s->gravity = 20.0f;  s->eye_height = 1.65f;
     s->mouse_sens = 1.0f;  s->invert_y = 0;
     s->key_menu = VK_F5;   s->key_fly = VK_F6;  s->key_walk = VK_F7;  s->key_debug = VK_F8;
+    s->key_hud = VK_F9;     s->hide_hud = HUD_HIDE_OUT_OF_CAR;
 }
 
 static const char *ini_path(void) {
@@ -28,7 +29,7 @@ static const char *ini_path(void) {
 }
 
 #define FLOATS(X) X(fly_speed) X(fly_fast) X(walk_speed) X(run_speed) X(jump) X(gravity) X(eye_height) X(mouse_sens)
-#define INTS(X)   X(invert_y) X(key_menu) X(key_fly) X(key_walk) X(key_debug)
+#define INTS(X)   X(invert_y) X(hide_hud) X(key_menu) X(key_fly) X(key_walk) X(key_debug) X(key_hud)
 
 void settings_load(void) {
     settings_defaults(&S);

@@ -146,10 +146,21 @@ static void build(void) {
         S.invert_y = inv ? 1 : 0;
         nk_tree_pop(ctx);
     }
+    if (nk_tree_push(ctx, NK_TREE_TAB, "Display", NK_MAXIMIZED)) {
+        static const char *opts[] = { "Never", "On foot / flying", "Always" };
+        nk_layout_row_dynamic(ctx, 26 * g_scale, 2);
+        nk_label(ctx, "Hide game HUD", NK_TEXT_LEFT);
+        if (S.hide_hud < 0 || S.hide_hud > 2) S.hide_hud = HUD_HIDE_OUT_OF_CAR;
+        S.hide_hud = nk_combo(ctx, opts, 3, S.hide_hud, (int)(26 * g_scale), nk_vec2(220 * g_scale, 120 * g_scale));
+        nk_layout_row_dynamic(ctx, 22 * g_scale, 1);
+        nk_label(ctx, "(the game's own menus are hidden too)", NK_TEXT_LEFT);
+        nk_tree_pop(ctx);
+    }
     if (nk_tree_push(ctx, NK_TREE_TAB, "Hotkeys", NK_MAXIMIZED)) {
         hotkey_row("Menu", &S.key_menu);
         hotkey_row("Fly", &S.key_fly);
         hotkey_row("Walk", &S.key_walk);
+        hotkey_row("Toggle HUD", &S.key_hud);
         hotkey_row("Debug log", &S.key_debug);
         nk_tree_pop(ctx);
     }

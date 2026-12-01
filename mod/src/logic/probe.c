@@ -27,6 +27,7 @@ void watch_start(const char *name, void *addr, DWORD ms);
 
 void probe_frame(void) {
     if (S.key_debug && key_pressed(S.key_debug)) probe_dump("key");
+    if (S.key_hud && key_pressed(S.key_hud)) { S.hide_hud = (S.hide_hud + 1) % 3; LOG("hide hud mode = %d", S.hide_hud); }
     static DWORD last;
     if (P->probe_logging && GetTickCount() - last >= 250) {
         last = GetTickCount();

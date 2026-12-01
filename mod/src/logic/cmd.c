@@ -8,6 +8,9 @@
 
 void watch_start(const char *name, void *addr, DWORD ms);
 void probe_dump(const char *tag);
+void drawtrace_request(void);
+void shot_request(const char *name);
+int hud_cmd(const char *a, const char *b);
 int cmd_extra(const char *line);   // optional hook for other modules (returns 1 if handled)
 
 static char g_path[MAX_PATH];
@@ -33,6 +36,12 @@ static void run(char *line) {
         else if (!strcmp(b, "body")) { BYTE *x = phys_body(player_vehicle_index()); if (x) watch_start("body pos", x + BODY_MATRIX + 0x30, ms); }
         else if (!strcmp(b, "wheel")) { BYTE *v = vehicle_obj(player_vehicle_index()); if (v) watch_start("wheel0 contact", v + VEH_WHEEL0, ms); }
         else watch_start(b, (void *)strtoul(b, NULL, 0), ms);
+    } else if (!strcmp(a, "shot")) {
+        shot_request(b);
+    } else if (!strcmp(a, "hud")) {
+        if (!hud_cmd(b, c)) LOG("cmd: bad hud subcommand");
+    } else if (!strcmp(a, "drawtrace")) {
+        drawtrace_request();
     } else if (!strcmp(a, "dump")) {
         probe_dump("cmd");
     } else if (!cmd_extra(line)) {
