@@ -10,6 +10,8 @@ typedef struct Settings {
     int invert_y;
     // display
     int hide_hud;            // HUD_HIDE_*
+    // startup
+    int skip_intro;          // skip intro movies, press start, autosave notice and Autolog login form
     // hotkeys (virtual-key codes)
     int key_menu, key_fly, key_walk, key_debug, key_hud;
 } Settings;

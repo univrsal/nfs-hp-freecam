@@ -11,6 +11,7 @@ void probe_dump(const char *tag);
 void drawtrace_request(void);
 void shot_request(const char *name);
 int hud_cmd(const char *a, const char *b);
+int boot_cmd(const char *a, const char *b);
 int cmd_extra(const char *line);   // optional hook for other modules (returns 1 if handled)
 
 static char g_path[MAX_PATH];
@@ -40,6 +41,8 @@ static void run(char *line) {
         shot_request(b);
     } else if (!strcmp(a, "hud")) {
         if (!hud_cmd(b, c)) LOG("cmd: bad hud subcommand");
+    } else if (!strcmp(a, "hsm")) {
+        if (!boot_cmd(b, c)) LOG("cmd: bad hsm subcommand");
     } else if (!strcmp(a, "drawtrace")) {
         drawtrace_request();
     } else if (!strcmp(a, "dump")) {

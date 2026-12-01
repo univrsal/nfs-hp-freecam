@@ -27,6 +27,7 @@ void ui_shutdown(void);
 void drawtrace_frame(void);
 void shot_frame(void);
 int hud_startup(void);
+int boot_startup(void);
 void drawtrace_shutdown(void);
 #include "settings.h"
 void freecam_frame(void);
@@ -46,6 +47,7 @@ __declspec(dllexport) int __cdecl wa_startup(const HostApi *host) {
     settings_load();
     if (freecam_startup() != 0) return 2;
     if (hud_startup() != 0) return 3;
+    if (boot_startup() != 0) return 4;
     LOG("logic startup #%u (built " __DATE__ " " __TIME__ ")", P->reloads);
     return 0;
 }

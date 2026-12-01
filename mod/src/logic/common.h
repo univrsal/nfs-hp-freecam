@@ -24,6 +24,7 @@ typedef struct Persist {
     float car_matrix[16];
     unsigned hud_mask;      // which HUD call sites are hidden when hide_hud is on
     int hud_mask_set;
+    int boot_done;          // frontend reached InGame: startup skips no longer apply
 } Persist;
 enum { MODE_CAR = 0, MODE_FLY = 1, MODE_WALK = 2 };
 extern Persist *P;

@@ -154,6 +154,9 @@ static void build(void) {
         S.hide_hud = nk_combo(ctx, opts, 3, S.hide_hud, (int)(26 * g_scale), nk_vec2(220 * g_scale, 120 * g_scale));
         nk_layout_row_dynamic(ctx, 22 * g_scale, 1);
         nk_label(ctx, "(the game's own menus are hidden too)", NK_TEXT_LEFT);
+        nk_bool skip = S.skip_intro != 0;
+        nk_checkbox_label(ctx, "Skip intro and Autolog login (next start)", &skip);
+        S.skip_intro = skip ? 1 : 0;
         nk_tree_pop(ctx);
     }
     if (nk_tree_push(ctx, NK_TREE_TAB, "Hotkeys", NK_MAXIMIZED)) {
