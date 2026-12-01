@@ -1,0 +1,66 @@
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-i686 make
+
+      - name: Build
+        run: make -C mod all
+
+      - name: Name
+        id: meta
+        run: echo "name=nfshp-walkaround-${GITHUB_REF_NAME//\//-}-${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
+
+      # upload-artifact zips the files itself, so upload the raw DLLs
+      # (not a .zip) to avoid a zip inside a zip.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.meta.outputs.name }}
+          path: |
+            mod/build/dinput8.dll
+            mod/build/walkaround_logic.dll
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      # Extracts the (single) artifact's DLLs into dist/
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+
+      # Release assets are not auto-zipped, so zip here exactly once.
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist/*/
+          zip "$GITHUB_WORKSPACE/nfshp-walkaround-$GITHUB_REF_NAME.zip" *.dll
+          cd "$GITHUB_WORKSPACE"
+          gh release create "$GITHUB_REF_NAME" "nfshp-walkaround-$GITHUB_REF_NAME.zip" \
+            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --prerelease
