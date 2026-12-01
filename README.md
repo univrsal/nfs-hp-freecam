@@ -1,6 +1,9 @@
+![img](screenshot.jpg)
+
 # NFS Hot Pursuit (2010) walkaround
 
 A mod that lets you leave the car and walk or fly around the map in first person.
+Also skips all the intro sequences and the autolog login screen.
 
 Targets the Steam version 1.0.5.0 (`NFS11.exe`). The mod disables itself on any other exe.
 
@@ -16,16 +19,7 @@ Targets the Steam version 1.0.5.0 (`NFS11.exe`). The mod disables itself on any 
 | F8 | Write debug info to `walkaround.log` |
 | F9 | Cycle HUD hiding: never / on foot or flying / always |
 
-## Fast startup
-
-By default the mod skips the startup sequence and drops you in the main menu with Career selected:
-intro movies, "Press any key" (the keyboard is bound as player 1), the autosave notice, the EA account /
-Autolog login form (the game continues offline, as if you had cancelled it) and the Need for Speed World advert.
-The silent auto-login is left alone, so saved online credentials still connect. Press F1 in the main menu to
-connect to Autolog later. Turn it off with "Skip intro and Autolog login" in the settings menu, or
-`skip_intro=0` in `walkaround.ini`.
-
-## Build and install
+## Build
 
 Requires `i686-w64-mingw32-gcc`. Symlink the game folder into the repo root as `Need for Speed Hot Pursuit`, then:
 
@@ -35,7 +29,11 @@ make -C mod logic       # rebuild logic only: hot-reloads in the running game
 make -C mod uninstall
 ```
 
-Steam launch options (Proton): `WINEDLLOVERRIDES="dinput8=n,b" %command%`
+## Install
+
+Drop the two dlls next to the game's executables.
+
+For Linux: Steam launch options (Proton): `WINEDLLOVERRIDES="dinput8=n,b" %command%`
 
 ## Layout
 
